@@ -1,1 +1,3 @@
-Welcome to the SimpleAcl wiki!
+###### _Please help improve docs. Feel free to edit wiki._
+
+[Small usage guide.](Help)
