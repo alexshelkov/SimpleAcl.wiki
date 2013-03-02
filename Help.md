@@ -251,6 +251,7 @@ It is better to check if rule applied to rule's roles (or resources) or one of t
 ```php
 <?php
 $view->setAction(function (\SimpleAcl\RuleResult $ruleResult) {
+    // if priority less then zero then rule match one of the children
     if ( $ruleResult->getPriority() == 0 ) {
         $ruleResult->setPriority(1);
     }
