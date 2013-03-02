@@ -255,6 +255,11 @@ $view->setAction(function (\SimpleAcl\RuleResult $ruleResult) {
     if ( $ruleResult->getPriority() == 0 ) {
         $ruleResult->setPriority(1);
     }
+    // or as an equivalent
+    // if ( $ruleResult->getNeedRoleName() == 'Guest' &&
+    //     $ruleResult->getNeedResourceName() == 'Post' ) {
+    //     $ruleResult->setPriority(1);
+    // }
     return true;
 });
 ```
