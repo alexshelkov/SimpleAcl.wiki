@@ -215,6 +215,11 @@ $acl->addRule($guest, $post, 'View', function (\SimpleAcl\RuleResult $ruleResult
     echo $ruleResult->getPriority() . "\n";
     echo $ruleResult->getRule()->getRole()->getName() . "\n";
     echo $ruleResult->getRule()->getResource()->getName() . "\n";
+
+    // also you can access RoleAggregate or ResourceAggregate here, if you 
+    // $ruleResult->getRoleAggregate() or $ruleResult->getResourceAggregate()
+    // but you should remember that they are avaible only if you check access for
+    // aggregate objects like this: $acl->isAllowed(new UserModel('Guest'), new PostModel('Post'), 'View')
 });
 
 var_dump($acl->isAllowed('User', 'Post', 'View')); // true
