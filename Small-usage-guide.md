@@ -68,9 +68,9 @@ As you remember for our blog we already add Rule #1 which allow View Post for Gu
 #### Rules priorities
 So how to know what rules would be used when checking access? Why Rule #4 overwrite Rule #1 when we checking access for View StarredPost for Guest? Lets talk about priorities.
 
-Every rule added to ACL have default priority equals to 0. If rules have same priority then last added win. But each times rules goes deeper into hierarchy its priority decreases by 1. 
+Every rule added to ACL have default priority equals to 0. If rules have same priority then last added win. But each times rules goes deeper into hierarchy (remember that Roles and Resources can expand rules to their children using addChild() method) its priority decreases by 1. 
 
-Here is simple example:
+Lets leave our blog and see how it works on more simple example:
 
 ```php
 <?php
@@ -131,12 +131,12 @@ It is good that now we can check access to resource for role according to rule, 
 <?php
 class UserModel implements RoleAggregateInterface
 {
-    protected $who;
-
     public function __construct($who)
     {
         $this->who = $who;
     }
+
+    protected $who;
 
     /**
      * Return array of names for registered roles.
@@ -151,14 +151,12 @@ class UserModel implements RoleAggregateInterface
 
 class PostModel implements ResourceAggregateInterface
 {
-    // your model goes code here
-
-    protected $who;
-
     public function __construct($who)
     {
         $this->who = $who;
     }
+
+    protected $who;    
 
     /**
      * Return array of names for registered resources.
@@ -183,17 +181,90 @@ var_dump($acl->isAllowed(new UserModel('PremiumUser'), new PostModel('StarredPos
 ```
 
 #### Using callbacks
-It is possible to use callbacks instead of simple bools as an actions. So we can do something like this:
+Everything looks good now, but what if your users want to edit their posts? And you want restrict post editing only for owners of the post or administrators. In that case we need to use callbacks. But first we change our models a bit. 
+
+```php
+<?php
+class UserModel implements RoleAggregateInterface
+{
+	public $name;
+
+	public function __construct($name, $who)
+	{
+		$this->name = $name;
+		$this->who = $who;
+	}
+
+        // ... the remaining code stays the same
+}
+
+class PostModel implements ResourceAggregateInterface
+{
+	// used to identify who wrote the post
+	public $writer;
+
+	public function __construct($writer, $who)
+	{
+		$this->writer = $writer;
+		$this->who = $who;
+	}
+ 
+        // ... the remaining code stays the same
+}
+```
+
+Now lets added new role:
+```php
+<?php
+$admin = new Role('Admin');
+$premiumUser->addChild($admin); // as admin child of $premiumUser it have all access which was available to 
+                                // it, so he can view and create both Post and StarredPost
+```
+
+Next we need create new rule, which allow to edit all posts for admins:
+
+```php
+<?php
+$acl->addRule($admin, $post, 'Edit', true);
+
+var_dump($acl->isAllowed(new UserModel('Alex', 'Admin'), new PostModel('Jon', 'Post'), 'Edit')); // true
+var_dump($acl->isAllowed(new UserModel('Alex', 'Admin'), new PostModel('Jon', 'StarredPost'), 'Edit')); // true
+```
+
+But what we need to do next? We want allow Users edit post only if they own it. We can tell who is the owner of the post by looking at $writer property of our post model. But how we can use this knowledge when creating the rules? Here the callbacks and some of their abilities comes into play. 
+
+```php
+<?php
+$acl->addRule($user, $post, 'Edit', function(\SimpleAcl\RuleResult $r){
+        // with help of \SimpleAcl\RuleResult we can get access to our models when creating the rules
+        // and decide is access allowed or not
+	if ( ($u = $r->getRoleAggregate()) instanceof UserModel && ($p = $r->getResourceAggregate()) instanceof PostModel ) {
+		return $u->name == $p->writer;
+	}
+
+	// rule not works
+	return null;
+});
+```
+
+Callbacks works just the same as simple boolean conditions, but they can deal with more complex situations, in which you need somehow to get access to your models (or other things, for example, you can create rule which allow something in 50% of the cases:).
+
+#### Changing rule priority and more on callbacks
+
+Callbacks make it possible to have access not only to models, but also for other things which related to Acl itself. Lets see it on other example.
 ```php
 <?php
 $acl = new Acl();
 
 $user = new Role('User');
+$guest = new Role('Guest');
+$guest->addChild($user);
+
 $post = new Resource('Post');
 
 $view = new Rule('View');
 
-$acl->addRule($user, $post, $view, function() {
+$acl->addRule($guest, $post, $view, function() {
     return true;
 });
 
@@ -204,22 +275,13 @@ $view->setAction(function() {
 });
 
 var_dump($acl->isAllowed('User', 'Post', 'View')); // true
-```
 
-What is more interesting that callback have access to so called RuleResult which can be used to check what rule currently matched (rule considered as matched when its name, role and resources which it holds, including their children, are matched).
-```php
-<?php
 $acl->addRule($guest, $post, 'View', function (\SimpleAcl\RuleResult $ruleResult) {
-    echo $ruleResult->getNeedRoleName() . "\n";
-    echo $ruleResult->getNeedResourceName() . "\n";
-    echo $ruleResult->getPriority() . "\n";
-    echo $ruleResult->getRule()->getRole()->getName() . "\n";
-    echo $ruleResult->getRule()->getResource()->getName() . "\n";
-
-    // Also you can access RoleAggregate or ResourceAggregate here, if you do following: 
-    // $ruleResult->getRoleAggregate() or $ruleResult->getResourceAggregate().
-    // But you should remember that they are avaible only if you check access for
-    // aggregate objects like this: $acl->isAllowed(new UserModel('Guest'), new PostModel('Post'), 'View').
+	echo $ruleResult->getNeedRoleName() . "\n";
+	echo $ruleResult->getNeedResourceName() . "\n";
+	echo $ruleResult->getPriority() . "\n";
+	echo $ruleResult->getRule()->getRole()->getName() . "\n";
+	echo $ruleResult->getRule()->getResource()->getName() . "\n";
 });
 
 var_dump($acl->isAllowed('User', 'Post', 'View')); // true
@@ -261,8 +323,8 @@ $view->setAction(function (\SimpleAcl\RuleResult $ruleResult) {
         $ruleResult->setPriority(1);
     }
     // or as an equivalent
-    // if ( $ruleResult->getNeedRoleName() == 'Guest' &&
-    //     $ruleResult->getNeedResourceName() == 'Post' ) {
+    // if ( $ruleResult->getNeedRoleName() == '...' &&
+    //     $ruleResult->getNeedResourceName() == '...' ) {
     //     $ruleResult->setPriority(1);
     // }
     return true;
