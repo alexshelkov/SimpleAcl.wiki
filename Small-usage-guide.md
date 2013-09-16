@@ -68,7 +68,7 @@ As you remember for our blog we already add Rule #1 which allow View Post for Gu
 #### Rules priorities
 So how to know what rules would be used when checking access? Why Rule #4 overwrite Rule #1 when we checking access for View StarredPost for Guest? Lets talk about priorities.
 
-Every rule added to ACL have default priority equals to 0. If rules have same priority then last added win. But each times rules goes deeper into hierarchy (remember that Roles and Resources can expand rules to their children using addChild() method) its priority decreases by 1. 
+Every rule added to ACL have default priority equals to 0. If rules have same priority then last added win. You can change the order of applying of rules using Rule::setPriority, by default all rules have 0 _rule priority_. Don't be confused, there 2 types of priority: (1) "rule priority" -- control the order in which rule are applied and (2) "priority" -- control rule hierarchy. Each times rules goes deeper into hierarchy (remember that Roles and Resources can expand rules to their children using addChild() method) its priority decreases by 1. 
 
 Lets leave our blog and see how it works on more simple example:
 
