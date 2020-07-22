@@ -104,7 +104,7 @@ Same on the diagram:
 For Check #1 Rule #6 and Rule #7 was inspected and as Rule #6 was added later it wins and access is allowed. In Check #2 Rule #6 and #7 are also used, but as they was created not for User role, but for Guest its priority equals -1.
 
 We can check what rules are applied and priority used:
-```
+```php
 <?php
 foreach ($acl->isAllowedReturnResult('User', 'Post', 'View') as $result) {
     echo "Priority: {$result->getPriority()}\n";
