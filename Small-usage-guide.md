@@ -61,7 +61,7 @@ var_dump($acl->isAllowed('PremiumUser', 'StarredPost', 'View')); // true
 ```
 As for now we have following ACL structure:
 
-![http://yuml.me/edit/b233636d](http://yuml.me/b233636d)
+![http://yuml.me/edit/b233636d](https://yuml.me/b233636d.svg)
 
 As you remember for our blog we already add Rule #1 which allow View Post for Guest and because Guest has User as a child User is also allowed to View Post (same works for StarredPost who is child of Post). So if we don't add Rule #4 everybody was allowed to View StarredPost. 
 
@@ -99,7 +99,7 @@ var_dump($acl->isAllowed('User', 'Post', 'View')); // Check #2, false
 
 Same on the diagram:
 
-![http://yuml.me/edit/04452e8b](http://yuml.me/04452e8b)
+![http://yuml.me/edit/04452e8b](http://yuml.me/04452e8b.svg)
 
 For Check #1 Rule #6 and Rule #7 was inspected and as Rule #6 was added later it wins and access is allowed. In Check #2 Rule #6 and #7 are also used, but as they was created not for User role, but for Guest its priority equals -1.
 
